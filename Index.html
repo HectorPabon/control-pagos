@@ -3,7 +3,10 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0f172a">
   <title>Control de Pagos</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230f172a'/%3E%3Ccircle cx='32' cy='32' r='18' fill='none' stroke='%23334155' stroke-width='6'/%3E%3Ccircle cx='32' cy='32' r='18' fill='none' stroke='%2310b981' stroke-width='6' stroke-linecap='round' stroke-dasharray='82 114' transform='rotate(-90 32 32)'/%3E%3Cpath d='M24 33l5 5 11-12' fill='none' stroke='%23ffffff' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="alternate icon" type="image/png" href="favicon.png">
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
@@ -63,12 +66,9 @@
       <div class="flex flex-col sm:flex-row items-center gap-6">
         <div class="relative w-36 h-36 shrink-0">
           <svg class="w-full h-full -rotate-90" viewBox="0 0 120 120">
-            <!-- Fondo del anillo -->
             <circle cx="60" cy="60" r="50" fill="none" stroke="#e2e8f0" stroke-width="12" />
-            <!-- Anillo Pendiente (ámbar) -->
             <circle id="ringPendiente" cx="60" cy="60" r="50" fill="none" stroke="#f59e0b" stroke-width="12"
               stroke-linecap="round" stroke-dasharray="314.16" stroke-dashoffset="314.16" class="ring-transition" />
-            <!-- Anillo Pagado (esmeralda) -->
             <circle id="ringPagado" cx="60" cy="60" r="50" fill="none" stroke="#10b981" stroke-width="12"
               stroke-linecap="round" stroke-dasharray="314.16" stroke-dashoffset="314.16" class="ring-transition" />
           </svg>
@@ -154,7 +154,7 @@
 
   <script>
     const ENDPOINT_EXEC = 'https://script.google.com/macros/s/AKfycbzolfcyyyaSvHHDBTmLST1uBdgssASyOz0VCwvAKXAQLn--_0mVSrl7pWh3vaBhS0ki/exec';
-    const CIRCUNFERENCIA = 2 * Math.PI * 50; // ~314.16
+    const CIRCUNFERENCIA = 2 * Math.PI * 50;
 
     let datosGlobales = null;
     let filtroActual = 'Pendiente';
@@ -234,7 +234,6 @@
       document.getElementById('kpiNoPago').textContent = cop(r.totalNoPago);
       document.getElementById('kpiCantNoPago').textContent = r.cantNoPago + ' personas';
 
-      // Actualizar anillo SVG y leyenda
       document.getElementById('txtPorcentaje').textContent = pctPagado + '%';
       document.getElementById('subResumenPago').textContent =
         `${cop(r.totalRecaudado)} recaudados de ${cop(total)} (${r.cantPagado} de ${r.totalPersonas} personas)`;
