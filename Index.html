@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Control de Pagos</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Inter', sans-serif; background-color: #f4f6f9; }
+    .card { background: #ffffff; border: 1px solid #e5e7eb; border-radius: 16px; }
+    .ring-transition { transition: stroke-dashoffset 0.8s cubic-bezier(0.22, 1, 0.36, 1); }
+  </style>
+</head>
+<body class="text-slate-800 antialiased min-h-screen pb-12">
+
+  <header class="bg-slate-900 text-white py-6 px-4 shadow-sm">
+    <div class="max-w-3xl mx-auto flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+      <div>
+        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 mb-1.5">
+          Vista pública · Solo lectura
+        </span>
+        <h1 class="text-2xl font-bold tracking-tight">Control de Pagos</h1>
+        <p class="text-slate-400 text-sm">Pasteles y bebidas (grupo oficial)</p>
+      </div>
+      <div class="text-left sm:text-right">
+        <p id="ultimaActualizacion" class="text-xs text-slate-400">Actualizando...</p>
+        <button onclick="cargarDatos()" class="mt-2 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-medium text-white border border-slate-700 transition cursor-pointer">
+          Actualizar datos
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-3xl mx-auto px-4 -mt-4 space-y-5">
+
+    <!-- Tarjetas KPI -->
+    <section class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+      <div class="card p-4 shadow-sm">
+        <p class="text-xs font-medium text-slate-500">Total Esperado</p>
+        <p id="kpiEsperado" class="text-lg sm:text-xl font-bold text-slate-900 mt-1">$0</p>
+        <p id="kpiCuota" class="text-[11px] text-slate-400 mt-0.5">$0 / persona</p>
+      </div>
+      <div class="card p-4 shadow-sm">
+        <p class="text-xs font-medium text-emerald-600">Recaudado</p>
+        <p id="kpiRecaudado" class="text-lg sm:text-xl font-bold text-emerald-600 mt-1">$0</p>
+        <p id="kpiCantPagado" class="text-[11px] text-slate-400 mt-0.5">0 personas</p>
+      </div>
+      <div class="card p-4 shadow-sm">
+        <p class="text-xs font-medium text-amber-600">Pendiente</p>
+        <p id="kpiPendiente" class="text-lg sm:text-xl font-bold text-amber-600 mt-1">$0</p>
+        <p id="kpiCantPendiente" class="text-[11px] text-slate-400 mt-0.5">0 personas</p>
+      </div>
+      <div class="card p-4 shadow-sm">
+        <p class="text-xs font-medium text-rose-600">No pagó</p>
+        <p id="kpiNoPago" class="text-lg sm:text-xl font-bold text-rose-600 mt-1">$0</p>
+        <p id="kpiCantNoPago" class="text-[11px] text-slate-400 mt-0.5">0 personas</p>
+      </div>
+    </section>
+
+    <!-- Diagrama moderno de porcentaje de pago total -->
+    <section class="card p-5 shadow-sm">
+      <div class="flex flex-col sm:flex-row items-center gap-6">
+        <div class="relative w-36 h-36 shrink-0">
+          <svg class="w-full h-full -rotate-90" viewBox="0 0 120 120">
+            <!-- Fondo del anillo -->
+            <circle cx="60" cy="60" r="50" fill="none" stroke="#e2e8f0" stroke-width="12" />
+            <!-- Anillo Pendiente (ámbar) -->
+            <circle id="ringPendiente" cx="60" cy="60" r="50" fill="none" stroke="#f59e0b" stroke-width="12"
+              stroke-linecap="round" stroke-dasharray="314.16" stroke-dashoffset="314.16" class="ring-transition" />
+            <!-- Anillo Pagado (esmeralda) -->
+            <circle id="ringPagado" cx="60" cy="60" r="50" fill="none" stroke="#10b981" stroke-width="12"
+              stroke-linecap="round" stroke-dasharray="314.16" stroke-dashoffset="314.16" class="ring-transition" />
+          </svg>
+          <div class="absolute inset-0 flex flex-col items-center justify-center">
+            <span id="txtPorcentaje" class="text-2xl font-bold text-slate-900">0%</span>
+            <span class="text-[11px] font-medium text-slate-400">Recaudado</span>
+          </div>
+        </div>
+
+        <div class="flex-1 w-full space-y-3">
+          <div>
+            <h2 class="text-base font-semibold text-slate-800">Progreso del pago total</h2>
+            <p id="subResumenPago" class="text-xs text-slate-500 mt-0.5">Calculando distribución...</p>
+          </div>
+
+          <div class="space-y-2 text-sm">
+            <div class="flex items-center justify-between">
+              <span class="inline-flex items-center gap-2 text-slate-600">
+                <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> Pagado
+              </span>
+              <span id="legPagado" class="font-semibold text-slate-900">$0 (0%)</span>
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="inline-flex items-center gap-2 text-slate-600">
+                <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span> Pendiente
+              </span>
+              <span id="legPendiente" class="font-semibold text-slate-900">$0 (0%)</span>
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="inline-flex items-center gap-2 text-slate-600">
+                <span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span> No pagó
+              </span>
+              <span id="legNoPago" class="font-semibold text-slate-900">$0 (0%)</span>
+            </div>
+          </div>
+
+          <div class="w-full bg-slate-100 rounded-full h-2.5 overflow-hidden flex">
+            <div id="barPagado" class="bg-emerald-500 h-2.5 transition-all duration-700" style="width: 0%"></div>
+            <div id="barPendiente" class="bg-amber-400 h-2.5 transition-all duration-700" style="width: 0%"></div>
+            <div id="barNoPago" class="bg-rose-500 h-2.5 transition-all duration-700" style="width: 0%"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Seguimiento -->
+    <section class="card p-5 shadow-sm">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+        <h2 class="text-base font-semibold text-slate-800">Seguimiento por persona</h2>
+        <div class="inline-flex rounded-lg bg-slate-100 p-1 text-xs font-medium">
+          <button onclick="cambiarFiltro('Pendiente')" id="btnPendiente" class="px-3 py-1.5 rounded-md bg-white text-slate-900 shadow-sm cursor-pointer">Pendientes</button>
+          <button onclick="cambiarFiltro('Pagado')" id="btnPagado" class="px-3 py-1.5 rounded-md text-slate-600 hover:text-slate-900 cursor-pointer">Pagados</button>
+          <button onclick="cambiarFiltro('Todos')" id="btnTodos" class="px-3 py-1.5 rounded-md text-slate-600 hover:text-slate-900 cursor-pointer">Todos</button>
+        </div>
+      </div>
+
+      <input id="buscador" type="text" oninput="renderizarLista()" placeholder="Buscar por nombre..." class="w-full mb-4 px-3.5 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-400">
+
+      <div id="listaPagos" class="divide-y divide-slate-100">
+        <p class="text-center text-sm text-slate-400 py-8">Cargando datos...</p>
+      </div>
+    </section>
+
+    <!-- Gastos -->
+    <section class="card p-5 shadow-sm">
+      <h2 class="text-base font-semibold text-slate-800 mb-3">Detalle de compras</h2>
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm text-left">
+          <thead class="text-xs uppercase text-slate-400 border-b border-slate-100">
+            <tr>
+              <th class="py-2 pr-2">Ítem</th>
+              <th class="py-2 px-2 text-right">Cant.</th>
+              <th class="py-2 px-2 text-right">Valor</th>
+              <th class="py-2 pl-2 text-right">Total</th>
+            </tr>
+          </thead>
+          <tbody id="tablaGastos" class="divide-y divide-slate-100"></tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    const ENDPOINT_EXEC = 'https://script.google.com/macros/s/AKfycbzolfcyyyaSvHHDBTmLST1uBdgssASyOz0VCwvAKXAQLn--_0mVSrl7pWh3vaBhS0ki/exec';
+    const CIRCUNFERENCIA = 2 * Math.PI * 50; // ~314.16
+
+    let datosGlobales = null;
+    let filtroActual = 'Pendiente';
+    let scriptPendiente = null;
+    let timerTimeout = null;
+
+    const cop = (n) => new Intl.NumberFormat('es-CO', {
+      style: 'currency', currency: 'COP', maximumFractionDigits: 0
+    }).format(n || 0);
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, (m) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+
+    function cargarDatos() {
+      document.getElementById('ultimaActualizacion').textContent = 'Actualizando...';
+
+      if (scriptPendiente && scriptPendiente.parentNode) {
+        scriptPendiente.parentNode.removeChild(scriptPendiente);
+      }
+      clearTimeout(timerTimeout);
+
+      const callbackName = 'renderPagos_' + Date.now();
+      window[callbackName] = (res) => {
+        clearTimeout(timerTimeout);
+        delete window[callbackName];
+        if (!res || !res.ok) {
+          mostrarError('Respuesta inválida del endpoint JSON.');
+          return;
+        }
+        datosGlobales = res;
+        renderizarResumen();
+        renderizarLista();
+        renderizarGastos();
+      };
+
+      const script = document.createElement('script');
+      const sep = ENDPOINT_EXEC.includes('?') ? '&' : '?';
+      script.src = `${ENDPOINT_EXEC}${sep}format=json&callback=${encodeURIComponent(callbackName)}&_t=${Date.now()}`;
+      script.onerror = () => {
+        clearTimeout(timerTimeout);
+        delete window[callbackName];
+        mostrarError('No se pudo conectar con Apps Script. Verifica que la implementación esté en "Cualquier persona".');
+      };
+
+      timerTimeout = setTimeout(() => {
+        delete window[callbackName];
+        mostrarError('Tiempo de espera agotado al consultar el endpoint.');
+      }, 12000);
+
+      scriptPendiente = script;
+      document.body.appendChild(script);
+    }
+
+    function mostrarError(msg) {
+      document.getElementById('ultimaActualizacion').textContent = 'Sin conexión';
+      document.getElementById('listaPagos').innerHTML =
+        `<p class="text-center text-sm text-rose-500 py-6">${escapeHtml(msg)}</p>`;
+    }
+
+    function renderizarResumen() {
+      const r = datosGlobales.resumen;
+      const total = r.totalEsperado || 0;
+      const pctPagado = total > 0 ? Math.round((r.totalRecaudado / total) * 100) : 0;
+      const pctPendiente = total > 0 ? Math.round((r.totalPendiente / total) * 100) : 0;
+      const pctNoPago = total > 0 ? Math.round((r.totalNoPago / total) * 100) : 0;
+
+      document.getElementById('ultimaActualizacion').textContent = 'Actualizado: ' + datosGlobales.actualizado;
+      document.getElementById('kpiEsperado').textContent = cop(total);
+      document.getElementById('kpiCuota').textContent = cop(r.cuotaPersona) + ' / persona';
+      document.getElementById('kpiRecaudado').textContent = cop(r.totalRecaudado);
+      document.getElementById('kpiCantPagado').textContent = r.cantPagado + ' personas';
+      document.getElementById('kpiPendiente').textContent = cop(r.totalPendiente);
+      document.getElementById('kpiCantPendiente').textContent = r.cantPendiente + ' personas';
+      document.getElementById('kpiNoPago').textContent = cop(r.totalNoPago);
+      document.getElementById('kpiCantNoPago').textContent = r.cantNoPago + ' personas';
+
+      // Actualizar anillo SVG y leyenda
+      document.getElementById('txtPorcentaje').textContent = pctPagado + '%';
+      document.getElementById('subResumenPago').textContent =
+        `${cop(r.totalRecaudado)} recaudados de ${cop(total)} (${r.cantPagado} de ${r.totalPersonas} personas)`;
+
+      const offsetPagado = CIRCUNFERENCIA * (1 - Math.min(100, pctPagado) / 100);
+      const offsetPendiente = CIRCUNFERENCIA * (1 - Math.min(100, pctPagado + pctPendiente) / 100);
+
+      document.getElementById('ringPagado').style.strokeDashoffset = offsetPagado;
+      document.getElementById('ringPendiente').style.strokeDashoffset = offsetPendiente;
+
+      document.getElementById('legPagado').textContent = `${cop(r.totalRecaudado)} (${pctPagado}%)`;
+      document.getElementById('legPendiente').textContent = `${cop(r.totalPendiente)} (${pctPendiente}%)`;
+      document.getElementById('legNoPago').textContent = `${cop(r.totalNoPago)} (${pctNoPago}%)`;
+
+      document.getElementById('barPagado').style.width = pctPagado + '%';
+      document.getElementById('barPendiente').style.width = pctPendiente + '%';
+      document.getElementById('barNoPago').style.width = pctNoPago + '%';
+    }
+
+    function cambiarFiltro(estado) {
+      filtroActual = estado;
+      ['Pendiente', 'Pagado', 'Todos'].forEach(id => {
+        const btn = document.getElementById('btn' + id);
+        btn.className = id === estado
+          ? 'px-3 py-1.5 rounded-md bg-white text-slate-900 shadow-sm cursor-pointer'
+          : 'px-3 py-1.5 rounded-md text-slate-600 hover:text-slate-900 cursor-pointer';
+      });
+      renderizarLista();
+    }
+
+    function renderizarLista() {
+      if (!datosGlobales) return;
+      const texto = document.getElementById('buscador').value.toLowerCase().trim();
+      const contenedor = document.getElementById('listaPagos');
+
+      const filtrados = datosGlobales.pagos.filter(p => {
+        const coincideNombre = p.nombre.toLowerCase().includes(texto);
+        if (filtroActual === 'Todos') return coincideNombre;
+        return coincideNombre && p.estado.toLowerCase() === filtroActual.toLowerCase();
+      });
+
+      if (filtrados.length === 0) {
+        contenedor.innerHTML = `<p class="text-center text-sm text-slate-400 py-8">No hay registros en "${escapeHtml(filtroActual)}".</p>`;
+        return;
+      }
+
+      contenedor.innerHTML = filtrados.map(p => {
+        const st = p.estado.toLowerCase();
+        let badgeClass = 'bg-amber-50 text-amber-700 border-amber-200';
+        if (st === 'pagado') badgeClass = 'bg-emerald-50 text-emerald-700 border-emerald-200';
+        if (st === 'no pagó' || st === 'no pago') badgeClass = 'bg-rose-50 text-rose-700 border-rose-200';
+
+        const sub = p.fecha ? 'Pagó el ' + p.fecha : p.concepto;
+        return `
+          <div class="py-3 flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <p class="text-sm font-medium text-slate-900 truncate capitalize">${escapeHtml(p.nombre)}</p>
+              <p class="text-xs text-slate-400 truncate">${escapeHtml(sub)}</p>
+            </div>
+            <div class="flex items-center gap-3 shrink-0">
+              <span class="text-sm font-semibold text-slate-800">${cop(p.monto)}</span>
+              <span class="px-2.5 py-0.5 rounded-full text-xs font-medium border ${badgeClass}">${escapeHtml(p.estado)}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderizarGastos() {
+      const tbody = document.getElementById('tablaGastos');
+      if (!datosGlobales || datosGlobales.gastos.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="4" class="py-4 text-center text-slate-400">Sin datos de gastos</td></tr>';
+        return;
+      }
+      tbody.innerHTML = datosGlobales.gastos.map(g => `
+        <tr>
+          <td class="py-2.5 pr-2 font-medium text-slate-700">${escapeHtml(g.item)}</td>
+          <td class="py-2.5 px-2 text-right text-slate-500">${g.cantidad}</td>
+          <td class="py-2.5 px-2 text-right text-slate-500">${cop(g.valorUnitario)}</td>
+          <td class="py-2.5 pl-2 text-right font-semibold text-slate-800">${cop(g.total)}</td>
+        </tr>
+      `).join('');
+    }
+
+    cargarDatos();
+  </script>
+</body>
+</html>
